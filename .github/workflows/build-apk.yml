@@ -36,6 +36,18 @@ jobs:
           test -f source/settings.gradle.kts
           test -f source/app/build.gradle.kts
 
+      - name: Align Java bytecode target with Kotlin 17
+        run: |
+          cat >> source/app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
       - name: Build debug APK and run unit tests
         run: gradle --no-daemon -p source :app:assembleDebug :app:testDebugUnitTest
 
