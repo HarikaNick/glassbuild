@@ -48,6 +48,10 @@ jobs:
           }
           EOF
 
+      - name: Print failing Kotlin source context
+        run: |
+          nl -ba source/app/src/main/java/com/erol/glasskeys/GlassKeyboardService.kt | sed -n '88,128p'
+
       - name: Build debug APK and run unit tests
         run: gradle --no-daemon -p source :app:assembleDebug :app:testDebugUnitTest
 
