@@ -48,9 +48,28 @@ jobs:
           }
           EOF
 
-      - name: Print failing Kotlin source context
+      - name: Fix Kotlin Float accumulation type errors
         run: |
-          nl -ba source/app/src/main/java/com/erol/glasskeys/GlassKeyboardService.kt | sed -n '88,128p'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/app/src/main/java/com/erol/glasskeys/GlassKeyboardService.kt")
+          s = p.read_text()
+          old_sum = "val totalWeight = keys.sumOf { weight(it) }"
+          new_sum = "val totalWeight = keys.fold(0f) { sum, key -> sum + weight(key) }"
+          old_x = "x += w + 4*d"
+          new_x = "x += w + 4f*d"
+          if old_sum not in s:
+              raise SystemExit("Expected sumOf expression not found; refusing to patch unknown source.")
+          if old_x not in s:
+              raise SystemExit("Expected x increment not found; refusing to patch unknown source.")
+          s = s.replace(old_sum, new_sum, 1).replace(old_x, new_x, 1)
+          p.write_text(s)
+          print("Applied two targeted Float type fixes.")
+          PY
+
+      - name: Verify patched source
+        run: |
+          grep -n -E 'totalWeight|x \+=' source/app/src/main/java/com/erol/glasskeys/GlassKeyboardService.kt
 
       - name: Build debug APK and run unit tests
         run: gradle --no-daemon -p source :app:assembleDebug :app:testDebugUnitTest
