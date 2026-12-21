@@ -1,9 +1,10 @@
-name: Build Original GlassKeyboard ZIP
+name: GlassKeys cloud build
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - glasskeys-ai-review
 
 permissions:
   contents: read
@@ -11,31 +12,37 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout source
+      - name: Checkout review branch
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Extract the original ZIP
-        run: unzip -q GlassKeyboard.zip -d source
+      - name: Verify and extract Claude project archive
+        run: |
+          test -f GlassKeys-cloud-build.zip
+          unzip -t GlassKeys-cloud-build.zip
+          unzip -q GlassKeys-cloud-build.zip -d source
+          test -f source/settings.gradle.kts
+          test -f source/app/build.gradle.kts
 
-      - name: Build original project
-        run: gradle --no-daemon -p source/GlassKeyboard :app:assembleDebug
+      - name: Build debug APK and run unit tests
+        run: gradle --no-daemon -p source :app:assembleDebug :app:testDebugUnitTest
 
-      - name: Upload APK artifact
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: GlassKeyboard-original-debug-apk
-          path: source/GlassKeyboard/app/build/outputs/apk/debug/app-debug.apk
+          name: GlassKeys-debug-apk
+          path: source/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
